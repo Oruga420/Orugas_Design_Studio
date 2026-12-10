@@ -9,6 +9,7 @@
 export type ReplicateModel =
   | 'google/nano-banana-2'
   | 'google/nano-banana-2.1'
+  | 'google/nano-banana-3'
   | 'google/nano-banana-pro'
   | 'xai/grok-imagine-image'
   | 'openai/gpt-image-2'
@@ -36,6 +37,8 @@ export interface ModelInputContext {
   resolution: string;
   quality?: ImageQuality;
   complexity?: ImageComplexity;
+  thinkingLevel?: 'high' | 'minimal';
+  transparentBackground?: boolean;
   count: number;
   baseImage?: string;
   referenceImages: string[];
@@ -51,6 +54,8 @@ export interface ModelManifest {
   resolutions: string[];
   qualities?: readonly ImageQuality[];
   complexities?: readonly ImageComplexity[];
+  supportsThinkingLevel?: boolean;
+  supportsTransparency?: boolean;
   maxBatch: number;
   supportsRefs: boolean;
   maxRefs: number;
@@ -86,6 +91,19 @@ function nanoBananaInput(ctx: ModelInputContext): Record<string, unknown> {
   };
   if (refs.length) input.image_input = refs;
   return input;
+}
+
+function nanoBanana3Input(ctx: ModelInputContext): Record<string, unknown> {
+  const input = nanoBananaInput(ctx);
+  const refs = collectRefs(ctx);
+  // The base image counts toward the 14-image limit too.
+  if (refs.length > 14) throw new Error('Nano Banana 3 supports 14 input images total, including the base image.');
+  return {
+    ...input,
+    output_format: ctx.transparentBackground ? 'png' : 'jpg',
+    transparent_background: ctx.transparentBackground === true,
+    thinking_level: ctx.thinkingLevel === 'minimal' ? 'minimal' : 'high',
+  };
 }
 
 function grokInput(ctx: ModelInputContext): Record<string, unknown> {
@@ -169,7 +187,7 @@ export const MODELS: Record<ReplicateModel, ModelManifest> = {
   'google/nano-banana-2.1': {
     slug: 'google/nano-banana-2.1',
     label: 'Nano Banana 2.1',
-    description: 'Newest fast Google model. Sharper output and text than 2, up to 4K.',
+    description: 'Fast Google model. Sharper output and text than 2, up to 4K.',
     aspectRatios: NANO_BANANA_AR,
     resolutions: ['1K', '2K', '4K'],
     maxBatch: 4,
@@ -181,10 +199,27 @@ export const MODELS: Record<ReplicateModel, ModelManifest> = {
     fanOutClientSide: true,
     buildInput: nanoBananaInput,
   },
+  'google/nano-banana-3': {
+    slug: 'google/nano-banana-3',
+    label: 'Nano Banana 3',
+    description: 'Google image generation and precise edits, transparent backgrounds, up to 8K.',
+    aspectRatios: NANO_BANANA_AR,
+    resolutions: ['1K', '2K', '4K', '8K'],
+    supportsThinkingLevel: true,
+    supportsTransparency: true,
+    maxBatch: 4,
+    supportsRefs: true,
+    maxRefs: 14,
+    supportsBaseImage: true,
+    supportsSeed: false,
+    supportsNegativePrompt: false,
+    fanOutClientSide: true,
+    buildInput: nanoBanana3Input,
+  },
   'google/nano-banana-pro': {
     slug: 'google/nano-banana-pro',
     label: 'Nano Banana Pro',
-    description: 'Gemini 3 Pro Image. Highest fidelity Google model, up to 4K.',
+    description: 'Gemini 3 Pro Image. High fidelity generation and editing, up to 4K.',
     aspectRatios: NANO_BANANA_AR,
     resolutions: ['1K', '2K', '4K'],
     maxBatch: 4,
@@ -336,6 +371,7 @@ export const MODELS: Record<ReplicateModel, ModelManifest> = {
 export const MODEL_LIST: ModelManifest[] = [
   MODELS['google/nano-banana-2'],
   MODELS['google/nano-banana-2.1'],
+  MODELS['google/nano-banana-3'],
   MODELS['google/nano-banana-pro'],
   MODELS['xai/grok-imagine-image'],
   MODELS['openai/gpt-image-2'],

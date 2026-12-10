@@ -10,6 +10,7 @@
 const ALLOWED_MODELS = new Set([
   'google/nano-banana-2',
   'google/nano-banana-2.1',
+  'google/nano-banana-3',
   'google/nano-banana-pro',
   'xai/grok-imagine-image',
   'openai/gpt-image-2',
@@ -126,7 +127,11 @@ export default async function handler(
     }
 
     const outputs = normalizeOutputs(finalPrediction.output);
-    const images = await Promise.all(outputs.map((url) => fetchAsDataUrl(url)));
+    // Nano Banana 3 can produce 8K and transparent PNG files that exceed
+    // Vercel's response limit. The browser downloads these from the CDN.
+    const images = modelPath === 'google/nano-banana-3'
+      ? outputs
+      : await Promise.all(outputs.map((url) => fetchAsDataUrl(url)));
 
     res.status(200).json({ images });
   } catch (err) {

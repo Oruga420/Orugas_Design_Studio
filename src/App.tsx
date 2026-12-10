@@ -99,6 +99,8 @@ interface GeneratedImage {
   resolution: string;
   quality?: ImageQuality;
   complexity?: ImageComplexity;
+  thinkingLevel?: 'high' | 'minimal';
+  transparentBackground?: boolean;
   createdAt: number;
   seed?: number;
   negativePrompt?: string;
@@ -132,6 +134,8 @@ export default function App() {
   const currentQuality = qualityByModel[model] ?? DEFAULT_IMAGE_QUALITY;
   const [complexityByModel, setComplexityByModel] = useState<Partial<Record<ReplicateModel, ImageComplexity>>>({});
   const currentComplexity = complexityByModel[model] ?? DEFAULT_IMAGE_COMPLEXITY;
+  const [thinkingLevel, setThinkingLevel] = useState<'high' | 'minimal'>('high');
+  const [transparentBackground, setTransparentBackground] = useState(false);
 
   const manifest = useMemo(() => MODELS[model], [model]);
   const aspectRatios = manifest.aspectRatios;
@@ -165,6 +169,8 @@ export default function App() {
     const submittedRes = currentResolution;
     const submittedQuality = manifest.qualities ? currentQuality : undefined;
     const submittedComplexity = manifest.complexities ? currentComplexity : undefined;
+    const submittedThinking = manifest.supportsThinkingLevel ? thinkingLevel : undefined;
+    const submittedTransparency = manifest.supportsTransparency ? transparentBackground : undefined;
     const submittedLabel = manifest.label;
 
     const advancedHasValues = Object.values(advanced).some((v) => (typeof v === 'string' ? v.trim() : ''));
@@ -177,6 +183,8 @@ export default function App() {
         imageSize: submittedRes,
         quality: submittedQuality,
         complexity: submittedComplexity,
+        thinkingLevel: submittedThinking,
+        transparentBackground: submittedTransparency,
         count: imageCount,
         mode,
         model: submittedModel,
@@ -201,6 +209,8 @@ export default function App() {
           resolution: submittedRes,
           quality: submittedQuality,
           complexity: submittedComplexity,
+          thinkingLevel: submittedThinking,
+          transparentBackground: submittedTransparency,
           createdAt: now,
           seed: safeSeed,
           negativePrompt: submittedNegative,
@@ -514,6 +524,35 @@ export default function App() {
                         <p className="text-[11px] text-[#8D6E63] italic">Locked: {currentResolution}</p>
                       )}
                     </div>
+
+                    {manifest.supportsThinkingLevel && (
+                      <div className="space-y-3">
+                        <Label htmlFor="image-thinking" className="text-sm font-bold text-[#8D6E63]">
+                          Thinking level
+                        </Label>
+                        <select
+                          id="image-thinking"
+                          value={thinkingLevel}
+                          onChange={(e) => setThinkingLevel(e.target.value as 'high' | 'minimal')}
+                          className="w-full bg-[#FDF5E6] border-2 border-[#D7CCC8] rounded-xl p-3 text-sm font-bold text-[#5D4037] outline-none focus:border-[#4CAF50]"
+                        >
+                          <option value="high">High</option>
+                          <option value="minimal">Minimal (faster)</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {manifest.supportsTransparency && (
+                      <label className="flex items-center gap-3 text-sm font-bold text-[#5D4037] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={transparentBackground}
+                          onChange={(e) => setTransparentBackground(e.target.checked)}
+                          className="h-5 w-5 accent-[#4CAF50]"
+                        />
+                        Transparent background (PNG)
+                      </label>
+                    )}
 
                     {manifest.qualities && (
                       <div className="space-y-3">
@@ -1031,6 +1070,13 @@ export default function App() {
                           <p className="text-sm font-bold text-[#5D4037] uppercase">{current.complexity}</p>
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {current.thinkingLevel && (
+                    <div className="bg-white border border-[#EFEBE9] rounded-xl px-3 py-2 text-sm text-[#5D4037]">
+                      <p>Thinking: {current.thinkingLevel}</p>
+                      <p>Background: {current.transparentBackground ? 'Transparent (PNG)' : 'Opaque (JPG)'}</p>
                     </div>
                   )}
 

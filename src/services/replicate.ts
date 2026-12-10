@@ -16,6 +16,8 @@ export interface ImageOptions {
   imageSize?: string;
   quality?: ImageQuality;
   complexity?: ImageComplexity;
+  thinkingLevel?: 'high' | 'minimal';
+  transparentBackground?: boolean;
   count?: number;
   mode?: 'normal' | 'batch';
   referenceImages?: string[];
@@ -72,7 +74,21 @@ async function callReplicate(
   if (images.length === 0) {
     throw new Error(`Replicate returned no images. Response: ${rawText.slice(0, 500)}`);
   }
-  return images;
+  // Download large Nano Banana 3 results directly from Replicate's CDN so
+  // 8K JPGs and transparent PNGs bypass the serverless response-size limit.
+  // Keep data URLs in app state for downloads and subsequent image edits.
+  return Promise.all(images.map(async (src: string) => {
+    if (src.startsWith('data:')) return src;
+    const imageResponse = await fetch(src);
+    if (!imageResponse.ok) throw new Error(`Failed to download generated image: ${imageResponse.status}`);
+    const blob = await imageResponse.blob();
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error('Failed to read generated image'));
+      reader.readAsDataURL(blob);
+    });
+  }));
 }
 
 export async function generateImages(
@@ -96,6 +112,8 @@ export async function generateImages(
     prompt: finalPrompt,
     aspectRatio,
     resolution,
+    thinkingLevel: manifest.supportsThinkingLevel ? options.thinkingLevel : undefined,
+    transparentBackground: manifest.supportsTransparency ? options.transparentBackground : undefined,
     quality: manifest.qualities
       ? (manifest.qualities.includes(options.quality as ImageQuality) ? options.quality : DEFAULT_IMAGE_QUALITY)
       : undefined,
