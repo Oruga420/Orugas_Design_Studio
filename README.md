@@ -18,6 +18,7 @@ Image generation app — every model is routed through Replicate via a Vercel se
 
 - **Nano Banana 2 (Flash)** - `google/nano-banana-2` (Gemini 3.1 Flash Image)
 - **Nano Banana 2.1** - `google/nano-banana-2.1`
+- **Nano Banana 3** - `google/nano-banana-3`
 - **Nano Banana Pro** - `google/nano-banana-pro` (Gemini 3 Pro Image)
 - **Grok Imagine** - `xai/grok-imagine-image`
 - **GPT Image 2** - `openai/gpt-image-2`
@@ -36,6 +37,16 @@ prediction per image. JPG keeps 2K and 4K results under the 4.5 MB response
 limit of the Vercel function, which returns images base64-encoded.
 
 Replicate model documentation: [Nano Banana 2.1](https://replicate.com/google/nano-banana-2.1).
+
+Nano Banana 3 uses the existing Replicate token for generation and editing,
+with up to 14 input images total (including the base image), batches of up to
+four, ten aspect ratios, and 1K/2K/4K/8K output. Its controls include High or
+Minimal thinking and a transparent background toggle (PNG; otherwise JPG).
+Results download directly from Replicate's CDN into browser memory to avoid
+the serverless response-size limit for 8K images and transparent PNGs, and
+remain available for downloads and subsequent edits during the session.
+
+Replicate model documentation: [Nano Banana 3](https://replicate.com/google/nano-banana-3/api).
 
 GPT Image 2.5 models use the existing Replicate token and support text-to-image,
 base-image editing, up to four reference images, batches of up to six images,
